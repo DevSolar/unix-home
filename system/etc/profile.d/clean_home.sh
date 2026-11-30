@@ -1,3 +1,21 @@
+# Prevent recursive invocation if sourced again via /etc/profile.d/
+if [ -n "${__CLEAN_HOME_SOURCED:-}" ]; then
+    return 0 2>/dev/null || exit 0
+fi
+export __CLEAN_HOME_SOURCED=1
+
+# If /etc/profile has not run yet (e.g. started via --init-file), source it first.
+# Detection: shopt login_shell is unset in non-login shells started via --init-file.
+if [ -r /etc/profile ]; then
+    if [ -n "${BASH_VERSION:-}" ]; then
+        if ! shopt -q login_shell 2>/dev/null; then
+            . /etc/profile
+        fi
+    elif [ -z "${LOGNAME:-}" ] && [ -z "${USER:-}" ]; then
+        . /etc/profile
+    fi
+fi
+
 # XDG Base Directory Specification
 # https://specifications.freedesktop.org/basedir-spec/latest
 

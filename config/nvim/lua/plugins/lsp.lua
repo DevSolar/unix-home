@@ -7,10 +7,22 @@ return {
     },
     config = function()
       -- Define servers to setup (using system executables)
+      -- On Windows, clangd usually isn't on PATH but ships with Visual Studio.
+      local function find_clangd()
+        if vim.fn.executable("clangd") == 1 then
+          return "clangd"
+        end
+        if vim.fn.has("win32") == 1 then
+          local hits = vim.fn.glob("C:/Program Files/Microsoft Visual Studio/*/*/VC/Tools/Llvm/x64/bin/clangd.exe", false, true)
+          table.sort(hits)
+          return hits[#hits]
+        end
+      end
+
       local servers = {
         clangd = {
           cmd = {
-            "clangd",
+            find_clangd() or "clangd",
             "--background-index",
             "--clang-tidy",
             "--header-insertion=iwyu",
@@ -29,7 +41,11 @@ return {
           capabilities = capabilities,
         }, server_opts)
         vim.lsp.config(server_name, config)
-        vim.lsp.enable(server_name)
+        -- Only enable servers that are actually installed (avoids spawn errors)
+        local exe = (config.cmd and config.cmd[1]) or (vim.lsp.config[server_name].cmd or {})[1]
+        if exe and vim.fn.executable(exe) == 1 then
+          vim.lsp.enable(server_name)
+        end
       end
 
       -- 2. Diagnostics appearance (clean, no intrusive inline virtual text)

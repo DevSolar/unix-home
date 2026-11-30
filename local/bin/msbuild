@@ -15,5 +15,22 @@ fi
 
 MSBUILD=$(ls ${C_DIR}/Program\ Files/Microsoft\ Visual\ Studio/*/*/MSBuild/Current/Bin/MSBuild.exe | head -n 1)
 
+# Defensive fallback: make sure cl.exe/link.exe (and anything they shell out
+# to) see the same Developer Command Prompt environment devenv would give
+# them, even if this wrapper is invoked from a non-interactive shell that
+# never ran the normal bashrc chain.
+: "${XDG_CONFIG_HOME:=${HOME}/.config}"
+test -r "${XDG_CONFIG_HOME}/sh/msvc_env.sh" && . "${XDG_CONFIG_HOME}/sh/msvc_env.sh"
+type msvc_ensure >/dev/null 2>&1 && msvc_ensure
+
+# Mirror the IDE's own C++ build-parallelism settings (Tools > Options >
+# Projects and Solutions > "maximum number of parallel project builds", and
+# VC++ Project Settings > "Maximum concurrent C++ compilations") so msbuild
+# and devenv drive the same number of concurrent projects/cl.exe workers.
+# CL_MPCount must be a real environment variable - cl.exe reads it directly
+# to size a bare "/MP" (it is not an MSBuild property).
+NPROC="${NUMBER_OF_PROCESSORS:-$(nproc 2>/dev/null || echo 1)}"
+export CL_MPCount="${NPROC}"
+
 #"${MSBUILD}" -p:Platform="x64" -nologo -p:GenerateFullPaths=true -verbosity:m -m "$@" | sed -e "s@\\\\@/@g" -e "s@C:/@${C_DIR}/@g"
-"${MSBUILD}" -p:Platform="x64" -nologo -p:GenerateFullPaths=true -verbosity:m -m "$@"
+"${MSBUILD}" -p:Platform="x64" -nologo -p:GenerateFullPaths=true -verbosity:m -m:"${NPROC}" -p:MultiProcMaxCount="${NPROC}" "$@"

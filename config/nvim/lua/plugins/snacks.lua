@@ -74,7 +74,8 @@ return {
           local cmds = {
             {
               title = "Notifications",
-              cmd = [[gh api notifications --jq '.[0:3] | .[] | "\(.repository.full_name)\((.subject.url // "") | split("/") | last | if . != "" then " #" + . else "" end)\n    \(if (.subject.title | length) > 48 then .subject.title[0:45] + "..." else .subject.title end)"']],
+              -- argv list (no shell), so the jq filter's quotes survive cmd.exe on Windows
+              cmd = { "gh", "api", "notifications", "--jq", [[.[0:3] | .[] | "\(.repository.full_name)\((.subject.url // "") | split("/") | last | if . != "" then " #" + . else "" end)\n    \(if (.subject.title | length) > 48 then .subject.title[0:45] + "..." else .subject.title end)"]] },
               action = function()
                 vim.ui.open("https://github.com/notifications")
               end,
