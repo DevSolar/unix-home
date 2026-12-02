@@ -3,14 +3,15 @@
 if [ -d "/mnt/c" ]
 then
     C_DIR="/mnt/c"
+elif [ -d "/cygdrive/c" ]
+then
+    C_DIR="/cygdrive/c"
+elif [ -d "/c" ]
+then
+    C_DIR="/c"
 else
-    if [ -d "/c" ]
-    then
-        C_DIR="/c"
-    else
-        echo "ERROR: No Windows drives mapped."
-        exit 1
-    fi
+    echo "ERROR: No Windows drives mapped."
+    exit 1
 fi
 
 MSBUILD=$(ls ${C_DIR}/Program\ Files/Microsoft\ Visual\ Studio/*/*/MSBuild/Current/Bin/MSBuild.exe | head -n 1)
